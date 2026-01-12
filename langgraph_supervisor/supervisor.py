@@ -1,4 +1,5 @@
 import inspect
+from copy import deepcopy
 from typing import Any, Callable, Literal, Optional, Sequence, Type, Union, cast, get_args
 from uuid import UUID, uuid5
 from warnings import warn
@@ -100,8 +101,12 @@ def _make_call_agent(
 
     def call_agent(state: dict, config: RunnableConfig) -> dict:
         thread_id = config.get("configurable", {}).get("thread_id")
+        new_state = deepcopy(state)
+        if "llm_input_messages" in new_state and new_state["llm_input_messages"]:
+            new_state["messages"] = state["llm_input_messages"]
+            del new_state["llm_input_messages"]
         output = agent.invoke(
-            state,
+            new_state,
             patch_configurable(
                 config,
                 {"thread_id": str(uuid5(UUID(str(thread_id)), agent.name)) if thread_id else None},
@@ -113,8 +118,12 @@ def _make_call_agent(
 
     async def acall_agent(state: dict, config: RunnableConfig) -> dict:
         thread_id = config.get("configurable", {}).get("thread_id")
+        new_state = deepcopy(state)
+        if "llm_input_messages" in new_state and new_state["llm_input_messages"]:
+            new_state["messages"] = state["llm_input_messages"]
+            del new_state["llm_input_messages"]
         output = await agent.ainvoke(
-            state,
+            new_state,
             patch_configurable(
                 config,
                 {"thread_id": str(uuid5(UUID(str(thread_id)), agent.name)) if thread_id else None},
